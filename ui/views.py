@@ -94,7 +94,7 @@ def entry() -> None:
                 st.session_state.employee = profile
                 st.rerun()
             st.error("That first name isn't recognized. Check the spelling and try again.")
-        html('<div class="ns-foot" style="text-align:center">Classroom demo &middot; All records are fictional &middot; '
+        html('<div class="ns-foot" style="text-align:center">Demo &middot; All records are fictional &middot; '
                 'First-name entry is not secure sign-in</div>')
 
 
@@ -321,7 +321,7 @@ def overview(profile: dict, snap: dict) -> None:
             (_user_message if msg["role"] == "user" else _assistant_message)(*([msg] if msg["role"] == "user" else [msg, index]))
         if prompt:
             _run_turn(prompt)
-    html('<div class="ns-foot">Classroom demo &middot; All records are fictional.</div>')
+    html('<div class="ns-foot">Demo &middot; All records are fictional.</div>')
 
 
 def _run_turn(prompt: str) -> None:
