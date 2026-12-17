@@ -1,3 +1,4 @@
+"""Quick check that Amazon Bedrock and Strands Agents respond with this AWS sign-in."""
 from strands import Agent, tool
 from strands.models import BedrockModel
 

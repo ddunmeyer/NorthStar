@@ -7,18 +7,23 @@ Dry run by default. Add --apply to delete.
 
 Deletes the instance, releases the Elastic IP, and removes the security group and
 the IAM role. It leaves the DynamoDB table, the Knowledge Base and the EC2
-Scheduler project alone. Add --disable-schedules to switch the start and stop
+scheduler alone. Add --disable-schedules to switch the start and stop
 schedules back off as well.
 """
 import argparse
 import json
+import os
 from pathlib import Path
 
 import boto3
 from botocore.exceptions import ClientError
+from dotenv import load_dotenv
 
-MANIFEST = Path(__file__).resolve().parents[2] / ".northstar-hosting.json"
-SCHEDULES = ["EC2-Lab-Start-Schedule", "EC2-Lab-Stop-Schedule"]
+ROOT = Path(__file__).resolve().parents[2]
+load_dotenv(ROOT / ".env")
+
+MANIFEST = ROOT / ".northstar-hosting.json"
+SCHEDULES = [name.strip() for name in os.getenv("NORTHSTAR_SCHEDULES", "").split(",") if name.strip()]
 
 
 def quietly(action, *codes):
@@ -63,6 +68,8 @@ def main() -> None:
     quietly(lambda: iam.delete_role(RoleName=role), "NoSuchEntity")
 
     if args.disable_schedules:
+        if not SCHEDULES:
+            print("  NORTHSTAR_SCHEDULES is not set: the start and stop schedules were left as they are")
         scheduler = session.client("scheduler")
         keep = ("ScheduleExpression", "ScheduleExpressionTimezone", "FlexibleTimeWindow", "Target", "Description",
                 "GroupName", "StartDate", "EndDate", "KmsKeyArn", "ActionAfterCompletion")

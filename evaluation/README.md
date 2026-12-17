@@ -36,7 +36,7 @@ Four cases are not chat questions and are tested directly:
 
 Model: Amazon Nova 2 Lite. The final run used about 197,000 input tokens and 4,800 output tokens across all 30 cases.
 
-### What the first run found, and what we changed
+### What the first run found, and what changed
 
 | Case | What happened | Fix |
 |---|---|---|
