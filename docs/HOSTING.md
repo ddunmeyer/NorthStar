@@ -1,12 +1,12 @@
 # Hosting North Star on AWS
 
-North Star runs on one small EC2 instance with a fixed public address. The instance is started and stopped by the EC2 Scheduler we built for our previous AWS project.
+North Star runs on one small EC2 instance with a fixed public address. An EC2 scheduler starts and stops the instance, so it runs only during working hours.
 
-## Building on the last project
+## Scheduled start and stop
 
-For our previous AWS project we built an EC2 scheduler: Amazon EventBridge Scheduler invokes two Lambda functions, `StartEC2Instances` at 8:00 AM and `StopEC2Instances` at 6:00 PM (America/Chicago). They act on any instance tagged `AutoSchedule=true`, send an email through SNS, and sit behind a $5 budget with alerts.
+Amazon EventBridge Scheduler invokes two Lambda functions, `StartEC2Instances` at 8:00 AM and `StopEC2Instances` at 6:00 PM (America/Chicago). They act on any instance tagged `AutoSchedule=true`, send an email through SNS, and sit behind a $5 budget with alerts.
 
-For North Star we didn't start over. The demo server carries the same `AutoSchedule=true` tag, so the automation from the last project powers it on at 8:00 AM and shuts it down that evening. The last project became the operations layer for this one, and it is the reason the server costs nothing while nobody is using it.
+The scheduler is a shared service, deployed separately from this repository. The North Star server joins it by carrying the `AutoSchedule=true` tag, so there is no compute charge while it is stopped.
 
 ## What runs where
 
@@ -22,14 +22,14 @@ EC2 t3.small "NorthStar-Demo"       tagged AutoSchedule=true
         '-- DynamoDB table: northstar
 
 EventBridge Scheduler --> StartEC2Instances (8:00 AM) / StopEC2Instances (6:00 PM)
-        acts on every instance tagged AutoSchedule=true     <-- from the previous project
+        acts on every instance tagged AutoSchedule=true     <-- shared scheduler
 ```
 
 The app is a service, so it starts by itself each morning and pulls the latest `main` from GitHub as it starts.
 
 ## Deploy
 
-Sign in with `aws login`, make sure `.env` holds `NORTHSTAR_TABLE` and `NORTHSTAR_KB_ID`, then:
+Sign in with `aws login`, make sure `.env` holds `NORTHSTAR_TABLE` and `NORTHSTAR_KB_ID`. To have the script switch the start and stop schedules on, also set `NORTHSTAR_SCHEDULES` to their EventBridge names, separated by a comma. Then:
 
 ```bash
 python scripts/hosting/deploy.py            # dry run: prints the plan, creates nothing
@@ -48,7 +48,7 @@ This deletes the instance, the Elastic IP, the security group and the IAM role. 
 
 ## Things to know
 
-- **It is public.** Anyone with the address can open the app, and first-name entry is not real sign-in. All records are fictional. Remove the server after the demo.
+- **It is public.** Anyone with the address can open the app, and first-name entry is not real sign-in. All records are fictional. Remove the server when it is no longer needed.
 - **It is off outside 8:00 AM to 6:00 PM Central.** To keep it on for an evening test, set the instance's `DoNotStop` tag to `true`, and set it back afterwards.
 - **Permissions are narrow.** The server's role can call one model, retrieve from one Knowledge Base, and read and write one table. There is no SSH; shell access is through Session Manager.
 - **Cost.** About $0.50 a day for the instance while it runs, about $0.12 a day for the Elastic IP, and about half a cent per question asked.
