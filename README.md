@@ -53,17 +53,17 @@ The agents are built with [Strands Agents](https://strandsagents.com), using the
 | AWS Systems Manager | Supplies the server image; Session Manager gives shell access without SSH |
 | Amazon EventBridge Scheduler | Triggers the daily start and stop of the server |
 | AWS Lambda | The functions that start and stop the server |
-| Amazon SNS | Emails us when the server starts or stops |
+| Amazon SNS | Sends an email when the server starts or stops |
 | AWS CloudFormation and AWS SAM | Define the scheduler as code |
 | AWS Budgets | A $5 budget with alerts |
 | Amazon CloudWatch Logs | Logs from the scheduler's functions |
 | AWS IAM and AWS STS | Least-privilege roles for the app and the Knowledge Base; no stored keys |
 
-## Built on our last project
+## Automated hosting
 
-For an earlier AWS project we built an EC2 scheduler: EventBridge Scheduler triggers Lambda functions that start and stop tagged instances at 8:00 AM and 6:00 PM, with email alerts and a budget guard.
+The hosted server runs on a schedule. Amazon EventBridge Scheduler triggers Lambda functions that start it at 8:00 AM and stop it at 6:00 PM Central, with email alerts and a budget guard, so it costs almost nothing while nobody is using it.
 
-North Star reuses it. The demo server carries the same `AutoSchedule=true` tag, so that automation powers it on each morning and shuts it down in the evening. The app runs as a service that pulls the latest code from this repository each time it starts, so the daily start is also the deployment step: push to `main`, and the server comes up on the new code the next morning, or after a reboot. Details are in [docs/HOSTING.md](docs/HOSTING.md).
+Deployment is automatic. The app runs as a service that pulls the latest code from `main` each time the server starts, so a change pushed today is live the next morning, or after a reboot. Details are in [docs/HOSTING.md](docs/HOSTING.md).
 
 ## Run it locally
 
@@ -94,8 +94,8 @@ Sign in with one of the fictional first names in `data/identity/employees.json`,
 
 ## Limits
 
-- **Sign-in is a demo shortcut.** Entering a first name selects a fictional profile; it is not authentication.
-- **The business systems are simulated.** The HR, project and IT records are fictional data in DynamoDB, not live vendor systems.
+- **Sign-in is simplified.** Entering a first name selects a fictional profile; it is not authentication.
+- **The business systems are simulated.** The HR, Jira and IT records are fictional data in DynamoDB, not live vendor systems.
 - **Measured, with a caveat.** The 30-case evaluation first passed 24; after fixes it passed all 30, with a median response of 2.8 seconds. Answers vary between runs, so that is one clean run, not a guarantee. The findings and fixes are in [evaluation/README.md](evaluation/README.md).
 
 Next steps would be real sign-in, connecting live systems through MCP, and running the agents on Amazon Bedrock AgentCore.
