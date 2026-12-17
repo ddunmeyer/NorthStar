@@ -1,4 +1,4 @@
-"""Host North Star on one EC2 instance that the EC2 Scheduler project starts and stops.
+"""Host North Star on one EC2 instance that a shared EC2 scheduler starts and stops.
 
 Dry run by default: prints the plan and creates nothing. Add --apply to build.
 
@@ -11,7 +11,7 @@ What --apply creates in the signed-in AWS account:
   - Security group NorthStar-Demo-Web: port 80 open to the internet, no SSH
   - One t3.small instance tagged AutoSchedule=true, running the app as a service
   - One Elastic IP, so the address survives the nightly stop and morning start
-and it switches the existing EC2-Lab start and stop schedules to ENABLED.
+and it switches the schedules named in NORTHSTAR_SCHEDULES to ENABLED.
 
 Resource IDs are saved to .northstar-hosting.json for teardown.py.
 """
@@ -39,7 +39,7 @@ ROLE = "NorthStarAppRole"
 SECURITY_GROUP = "NorthStar-Demo-Web"
 INSTANCE_TYPE = "t3.small"
 AMI_PARAMETER = "/aws/service/ami-amazon-linux-latest/al2023-ami-kernel-default-x86_64"
-SCHEDULES = ["EC2-Lab-Start-Schedule", "EC2-Lab-Stop-Schedule"]
+SCHEDULES = [name.strip() for name in os.getenv("NORTHSTAR_SCHEDULES", "").split(",") if name.strip()]
 MANIFEST = ROOT / ".northstar-hosting.json"
 TAGS = [{"Key": "project", "Value": "northstar"}]
 
@@ -127,9 +127,11 @@ def launch(ec2, ami: str, group_id: str) -> str:
 
 
 def enable_schedules(scheduler) -> None:
-    """Switch the EC2 Scheduler project's start and stop schedules on, keeping everything else as is."""
+    """Switch the EC2 scheduler's start and stop schedules on, keeping everything else as is."""
     keep = ("ScheduleExpression", "ScheduleExpressionTimezone", "FlexibleTimeWindow", "Target", "Description",
             "GroupName", "StartDate", "EndDate", "KmsKeyArn", "ActionAfterCompletion")
+    if not SCHEDULES:
+        print("  NORTHSTAR_SCHEDULES is not set: the start and stop schedules were left as they are")
     for name in SCHEDULES:
         current = scheduler.get_schedule(Name=name)
         scheduler.update_schedule(Name=name, State="ENABLED", **{k: current[k] for k in keep if k in current})
@@ -153,7 +155,7 @@ def main() -> None:
     print(f"Plan: IAM role {ROLE}; security group {SECURITY_GROUP} (port 80 open to the internet);")
     print(f"      one {INSTANCE_TYPE} named {NAME} tagged AutoSchedule=true; one Elastic IP;")
     print(f"      app settings: model {MODEL_ID}, table {TABLE}, knowledge base {KB_ID};")
-    print(f"      enable schedules: {'no' if args.no_schedules else ', '.join(SCHEDULES)}.")
+    print(f"      enable schedules: {'no' if args.no_schedules else ', '.join(SCHEDULES) or 'none set'}.")
     if not args.apply:
         print("Dry run only. Nothing was created. Add --apply to build.")
         return
